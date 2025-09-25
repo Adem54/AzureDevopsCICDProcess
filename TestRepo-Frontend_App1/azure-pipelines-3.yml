@@ -1,0 +1,52 @@
+# Run as-is
+trigger: none
+pool:
+  vmImage: ubuntu-latest
+
+# === Sample data we will use ===
+variables:
+  first:  10
+  second: 20
+  env:    'Prod'
+  feature: 'enabled'
+  word:   'Azure DevOps'
+
+steps:
+# --- Comparison functions ---
+- script: |
+    echo "eq(first, 10)           => ${{ eq(variables['first'], 10) }}"
+    echo "ne(first, second)       => ${{ ne(variables['first'], variables['second']) }}"
+    echo "gt(second, first)       => ${{ gt(variables['second'], variables['first']) }}"
+    echo "ge(second, 20)          => ${{ ge(variables['second'], 20) }}"
+    echo "lt(first, second)       => ${{ lt(variables['first'], variables['second']) }}"
+    echo "le(first, 10)           => ${{ le(variables['first'], 10) }}"
+  displayName: "Comparison functions"
+
+# --- Logical functions ---
+- script: |
+    echo "and(eq(env,'prod'), eq(feature,'enabled')) => ${{ and(eq(lower(variables['env']), 'prod'), eq(variables['feature'], 'enabled')) }}"
+    echo "or(eq(env,'qa'), eq(feature,'enabled'))    => ${{ or(eq(lower(variables['env']), 'qa'), eq(variables['feature'], 'enabled')) }}"
+    echo "not(eq(feature,'disabled'))                 => ${{ not(eq(variables['feature'], 'disabled')) }}"
+  displayName: "Logical functions"
+
+# --- String functions (compile-time) ---
+- script: |
+    echo "startsWith(word, 'Azure')  => ${{ startsWith(variables['word'], 'Azure') }}"
+    echo "endsWith(word, 'DevOps')   => ${{ endsWith(variables['word'], 'DevOps') }}"
+    echo "contains(word, 'Dev')      => ${{ contains(variables['word'], 'Dev') }}"
+    echo "lower(env)               => ${{lower(variables['env']) }}"
+    echo "upper(feature)           => ${{ upper(variables['feature']) }}"
+    echo "length(word)               => ${{ length(variables['word']) }}"
+  displayName: "String functions"
+
+# --- Compile-time gating with ${{ if ... }} ---
+# Bu step YAML derlenirken eklenir/çıkarılır.
+- ${{ if gt(variables['second'], variables['first']) }}:
+  - script: echo "This step exists because second > first (compile-time gate)."
+    displayName: "Compile-time gated step"
+
+# --- Runtime condition (koşul) örneği ---
+# Burada runtime expression kullanılır (echo'da değil, condition'da).
+- script: echo "This runs only on main branch (runtime gate)."
+  displayName: "Runtime gated step (main only)"
+  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'))

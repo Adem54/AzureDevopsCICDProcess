@@ -1,0 +1,96 @@
+trigger: none
+
+parameters:
+  # Used for job-level looping in List stage
+  - name: jobFruits
+    type: object
+    default: [apple, banana, cherry]
+
+  # Used for step-level looping in List stage
+  - name: stepColors
+    type: object
+    default: [red, green, blue]
+
+  # Used for job-level looping in Dictionary stage
+  - name: jobAnimals
+    type: object
+    default:
+      dog: bark
+      cat: meow
+      cow: moo
+
+  # Used for step-level looping in Dictionary stage
+  - name: stepSounds
+    type: object
+    default:
+      lion: roar
+      snake: hiss
+      frog: croak
+
+stages:
+
+# ==================================
+# Stage 1: List - Separate Job & Step Loops
+# ==================================
+- stage: ListLooping
+  displayName: "🔁 List: Job vs Step Loops"
+  jobs:
+    - ${{ each fruit in parameters.jobFruits }}:
+        - job: Job_${{ fruit }}
+          displayName: "🍎 Job for ${{ fruit }}"
+          pool:
+            vmImage: ubuntu-latest
+          steps:
+            - script: echo "📦 Job-level for ${{ fruit }}"
+              displayName: "Start job for ${{ fruit }}"
+
+            - ${{ each color in parameters.stepColors }}:
+                - script: |
+                    echo "🎨 Step-level inside '${{ fruit }}': Color is ${{ color }}"
+                  displayName: "Color Step: ${{ color }} (Job: ${{ fruit }})"
+
+# ==================================
+# Stage 2: Dictionary - Separate Job & Step Loops
+# ==================================
+- stage: DictionaryLooping
+  displayName: "📘 Dictionary: Job vs Step Loops"
+  jobs:
+    - ${{ each animal in parameters.jobAnimals }}:
+        - job: Job_${{ animal.Key }}
+          displayName: "🐾 Job for ${{ animal.Key }}"
+          pool:
+            vmImage: ubuntu-latest
+          steps:
+            - script: |
+                echo "📦 Job-level: ${{ animal.Key }} says '${{ animal.Value }}'"
+              displayName: "Start job for ${{ animal.Key }}"
+
+            - ${{ each sound in parameters.stepSounds }}:
+                - script: |
+                    echo "🔊 Step-level inside '${{ animal.Key }}': ${{ sound.Key }} says '${{ sound.Value }}'"
+                  displayName: "Sound Step: ${{ sound.Key }} (Job: ${{ animal.Key }})"
+
+# ==================================
+# Stage 3: Matrix Strategy
+# ==================================
+- stage: MatrixStage
+  displayName: "🧪 Matrix: Multi-OS Jobs"
+  jobs:
+    - job: MatrixJob
+      displayName: "💻 OS Job"
+      strategy:
+        matrix:
+          linux:
+            os: ubuntu-latest
+          windows:
+            os: windows-latest
+          mac:
+            os: macOS-latest
+      pool:
+        vmImage: ubuntu-latest
+      steps:
+        - script: |
+            echo "========================="
+            echo "🧪 Matrix Job on: $(os)"
+            echo "========================="
+          displayName: "Run on $(os)"

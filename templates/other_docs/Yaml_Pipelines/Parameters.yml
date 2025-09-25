@@ -1,0 +1,47 @@
+trigger: none
+
+parameters:
+  - name: vmImage
+    type: string
+    default: ubuntu-latest
+    values:
+      - windows-latest
+      - ubuntu-latest
+      - macOS-latest
+
+  - name: runTests
+    type: boolean
+    default: true
+
+  - name: services
+    type: string
+    default: "frontend,backend,database"
+
+  - name: customMessage
+    type: string
+    # No default value set
+
+stages:
+  - stage: ParameterDemo
+    displayName: Parameter Types Demo
+    jobs:
+      - job: ShowParameters
+        displayName: Display Parameter Values
+        pool:
+          vmImage: ${{ parameters.vmImage }}
+        steps:
+          - script: |
+              echo "🔧 Selected VM Image: ${{ parameters.vmImage }}"
+            displayName: Show VM Image
+
+          - script: |
+              echo "🧪 Run Tests: ${{ parameters.runTests }}"
+            displayName: Show Boolean Value
+
+          - script: |
+              echo "📦 Services (string): ${{ parameters.services }}"
+            displayName: Show Services String
+
+          - script: |
+              echo "💬 Custom Message: ${{ parameters.customMessage }}"
+            displayName: Show Custom Message

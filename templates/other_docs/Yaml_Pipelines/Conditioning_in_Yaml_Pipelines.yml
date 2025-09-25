@@ -1,0 +1,73 @@
+trigger: none
+
+variables:
+  runTests: true
+  environment: 'qa'  # Change to 'prod', 'staging', or other to test conditions
+
+stages:
+
+# ================================
+# Stage 1 - Compile-Time Logic & Forced Failure
+# ================================
+- stage: CompileTimeStage
+  displayName: "Stage 1: Compile-Time Examples"
+  jobs:
+    - job: CompileTimeJob
+      displayName: "Compile-Time Job"
+      steps:
+
+        - ${{ if eq(variables.runTests, true) }}:
+          - script: echo "✅ Tests are enabled"
+            displayName: "Compile-time test logic"
+
+        # 👉 Clean if / elseif / else example
+        - ${{ if eq(variables.environment, 'prod') }}:
+          - script: echo "🔵 Deploying to PRODUCTION"
+            displayName: "Deploy to prod"
+
+        - ${{ elseif eq(variables.environment, 'staging') }}:
+          - script: echo "🟠 Deploying to STAGING"
+            displayName: "Deploy to staging"
+
+        - ${{ else }}:
+          - script: echo "🟢 Deploying to QA or other"
+            displayName: "Deploy to QA/Other"
+
+        # 💥 Simulate failure (no condition)
+        - script: exit 1
+          displayName: "Forced failure step"
+
+# ================================
+# Stage 2 - Runtime Conditional Logic
+# ================================
+- stage: RuntimeStage
+  displayName: "Stage 2: Runtime Conditions"
+  condition: succeededOrFailed()  # ✅ Continue even if Stage 1 failed
+  jobs:
+
+    # Set output variable job
+    - job: SetOutputVar
+      displayName: "Set Output Variable"
+      steps:
+        - script: echo "##vso[task.setvariable variable=shouldDeploy;isOutput=true]true"
+          name: SetFlag
+
+    # Job that runs based on output from previous job
+    - job: RuntimeJob
+      displayName: "Runtime Condition Job"
+      dependsOn: SetOutputVar
+      condition: eq(dependencies.SetOutputVar.outputs['SetFlag.shouldDeploy'], 'true')
+      steps:
+        - script: |
+            echo "✅ Runtime: Deploying because output was true"
+          displayName: "Runtime success path"
+
+        # 💥 Simulated failure here too
+        - script: |
+            exit 1
+          displayName: "Runtime forced failure"
+
+        - script: |
+              echo "ℹ️ This always runs, regardless of job result"
+          condition: always()
+          displayName: "Always runs step"

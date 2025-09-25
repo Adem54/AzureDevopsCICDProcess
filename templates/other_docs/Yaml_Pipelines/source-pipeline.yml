@@ -1,0 +1,14 @@
+# source-pipeline.yml
+
+trigger: none
+
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: build
+    displayName: "Source Pipeline"
+    steps:
+      - script: |
+          echo "✅ Hello from the Source Pipeline!"
+        displayName: "Echo message"

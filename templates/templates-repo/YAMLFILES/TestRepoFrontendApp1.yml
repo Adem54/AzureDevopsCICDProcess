@@ -1,0 +1,27 @@
+trigger:
+- none
+
+variables:
+  - template: templates/variables.yml
+
+stages:
+  - template: templates/stage-template.yml
+    parameters:
+      stageName: "Build"
+      jobName: "BuildJob"
+      displayName: "Build the App"
+      message: "Compiling code..."
+
+  - template: templates/stage-template.yml
+    parameters:
+      stageName: "Test"
+      jobName: "TestJob"
+      displayName: "Run Tests"
+      message: "Running unit tests..."
+
+  - template: templates/stage-template.yml
+    parameters:
+      stageName: "Deploy"
+      jobName: "DeployJob"
+      displayName: "Deploy Application"
+      message: "Deploying to environment..."

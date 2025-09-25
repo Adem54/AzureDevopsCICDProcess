@@ -1,0 +1,88 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+trigger:
+- none
+
+pool:
+  #vmImage: ubuntu-latest
+  name: TestDockerAgent
+variables:
+ - group: ACR_Credentials
+stages:
+  - stage: Build_Stage
+    
+    jobs:
+    - job: Build #We must use vm-agent-pool-spec-vm(virtualmachine) for every single job..
+     # pool:
+     # vmImage: windows-latest ..why don't we use any vmImage here... 
+
+        #And then here we'll start writing our steps.
+      steps:
+       # So first I will copy all the steps that we used in the cash lecture to cache our NuGet packages and
+       # if cache is being found so CACHE_RESTORED becomes true.
+       - task: DotNetCoreCLI@2
+         inputs:
+          command: 'restore'
+          projects: '*.sln'
+          feedsToUse:  'select'
+
+       - task: DotNetCoreCLI@2
+         displayName: 'dotnet test'
+         inputs:
+           command: test
+           projects: '*.sln' 
+           arguments: '--configuration Release --collect:"Xplat Code Coverage" '
+
+       - task: PublishCodeCoverageResults@1
+         displayName: 'Publish code coverage from $(Agent.TempDirectory)\*\coverage.cobertura.xml'
+         inputs:
+            codeCoverageTool: Cobertura
+            summaryFileLocation: '$(Agent.TempDirectory)\*\coverage.cobertura.xml'
+
+       - task: DotNetCoreCLI@2
+         inputs:
+           command: 'build'
+           projects: '*.sln'
+           #arguments: '--no-restore' #You can give argument to the build which is dash dash no dash restore here.
+         displayName: 'dotnet build'
+
+       - task: DotNetCoreCLI@2
+         displayName: 'dotnet publish'
+         inputs:
+           command: publish
+           arguments: '--output Release --configuration release'
+           zipAfterPublish: false
+
+       - task: CopyFiles@2
+         displayName: 'Copy Files to:$(Build.ArtifactStagingDirectory)/ShoppingFrontend/' #ShoppingFrontend
+         inputs:
+           Contents: Dockerfile
+           TargetFolder: '$(Build.ArtifactStagingDirectory)/ShoppingFrontend/'  #ShoppingFrontend  
+           
+       - publish: '$(Build.ArtifactStagingDirectory)'
+         artifact: 'drop'
+      #    
+      #  - task: Docker@2
+      #    inputs:
+      #      containerRegistry:  'Test-SC-ACR-Admin' #service connection in azuredevops for containerRegsitry in azure portal
+      #      repository: 'testmvcrepo'
+      #      command: 'buildAndPush'
+      #      Dockerfile:   '$(Build.ArtifactStagingDirectory)/ShoppingFrontend/Dockerfile' 
+      #      tags: 'stg-$(build.buildid'
+
+       - script: |
+          # Login to the contianer registiry
+          echo "$(PASSWORD)" | podman login $(REGISTRY) \
+            --username $(USERNAME)
+            --password $(PASSWORD)
+          # Build and push the container image
+
+          podman build -t $(REGISTRY)/shoppingfrontend:stg-$(Build.BuildId) \
+            -f $(Build.ArtifactStagingDirectory)/ShoppingFrontend/Dockerfile .
+
+          podman push $(REGISTRY)/shoppingfrontend:stg-$(Build.BuildId)
+
+      displayName: Podman Build and Push  

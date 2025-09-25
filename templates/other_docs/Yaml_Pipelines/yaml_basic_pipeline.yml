@@ -1,0 +1,32 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+trigger:
+- none
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- script: echo Hello, world!
+  displayName: 'Run a one-line script'
+  
+- powershell: Write-Output "hello world using powershell"
+
+- task: DotNetCoreCLI@2
+  inputs:
+    azureSubscription: 'Azure subscription 1 (98a1ecca-0618-4216-8bfe-9ee847237b8c)'
+    command: 'restore'
+    projects: '*.sln'
+    feedsToUse: 'select'
+  
+- task: DotNetCoreCLI@2
+  displayName: 'dotnet publish'
+  inputs:
+    command: publish
+    arguments: '--configuration Release --output $(build.artifactstagingdirectory)'
+    zipAfterPublish: false
+
+

@@ -1,0 +1,84 @@
+trigger: none
+
+variables:
+  env: 'Prod'
+  feature: 'enabled'
+  word: 'AzureDevOps'
+  letter: 'Z'
+  first: 10
+  second: 20
+  list: 'apple,banana,cherry'
+
+jobs:
+- job: FunctionDemo
+  displayName: "Demo Famous Azure DevOps Functions"
+  steps:
+
+    ## -------------------------
+    ## Comparison Functions
+    ## -------------------------
+    - script: |
+        echo "eq (10 == 10): ${{ eq(variables.first, 10) }}"
+      displayName: eq()
+
+    - script: |
+        echo "ne (10 != 20): ${{ ne(variables.first, variables.second) }}"
+      displayName: ne()
+
+    - script: |
+        echo "gt (20 > 10): ${{ gt(variables.second, variables.first) }}"
+      displayName: gt()
+
+    - script: |
+        echo "ge (20 >= 20): ${{ ge(variables.second, 20) }}"
+      displayName: ge()
+
+    - script: |
+        echo "lt (10 < 20): ${{ lt(variables.first, variables.second) }}"
+      displayName: lt()
+
+    - script: |
+        echo "le (10 <= 10): ${{ le(variables.first, 10) }}"
+      displayName: le()
+
+    ## -------------------------
+    ## Logical Functions
+    ## -------------------------
+    - script: |
+        echo "and (env == 'Prod' AND feature == 'enabled'): ${{ and(eq(variables.env, 'Prod'), eq(variables.feature, 'enabled')) }}"
+      displayName: and()
+
+    - script: |
+        echo "or (env == 'Dev' OR feature == 'enabled'): ${{ or(eq(variables.env, 'Dev'), eq(variables.feature, 'enabled')) }}"
+      displayName: or()
+
+    - script: |
+        echo "not (feature != disabled): ${{ not(eq(variables.feature, 'disabled')) }}"
+      displayName: not()
+
+    ## -------------------------
+    ## String Functions
+    ## -------------------------
+    - script: |
+        echo "startsWith (AzureDevOps starts with 'Azure'): ${{ startsWith(variables.word, 'Azure') }}"
+      displayName: startsWith()
+
+    - script: |
+        echo "endsWith (AzureDevOps ends with 'Ops'): ${{ endsWith(variables.word, 'Ops') }}"
+      displayName: endsWith()
+
+    - script: |
+        echo "contains (AzureDevOps contains 'Dev'): ${{ contains(variables.word, 'Dev') }}"
+      displayName: contains()
+
+    - script: |
+        echo "lower (Prod to prod): ${{ lower(variables.env) }}"
+      displayName: lower()
+
+    - script: |
+        echo "upper (feature to FEATURE): ${{ upper(variables.feature) }}"
+      displayName: upper()
+
+    - script: |
+        echo "length (AzureDevOps length): ${{ length(variables.word) }}"
+      displayName: length()

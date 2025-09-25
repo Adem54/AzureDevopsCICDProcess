@@ -1,0 +1,55 @@
+trigger:
+- none
+
+variables:
+  pipelineVar: "I am a pipeline variable"
+
+stages:
+
+# 👟 Stage 1: Basics
+- stage: Basics
+  variables:
+    stageVar: "I am a stage-scoped variable"
+  jobs:
+  - job: Job1
+    variables:
+      jobVar: "I am a job-scoped variable"
+    steps:
+    - script: |
+        echo "##vso[task.setvariable variable=RuntimeVar]Hello From RuntimeVar"
+      name: SetRuntimeVariable
+      displayName: Set Runtime Variable
+      
+    - script: |
+        echo "Pipeline variable: $(pipelineVar)"
+        echo "Stage variable: $(stageVar)"
+        echo "Job variable: $(jobVar)"
+        echo "Script variable: $scriptvar"
+        echo "Predefined variable - Build ID: $(Build.BuildId)"
+        echo "UI-defined variable: $(uiVar)"
+        echo "Runtime Variable : $(RuntimeVar)"
+      displayName: Show variable values
+      env:
+       scriptvar: "I am script scoped variable"
+
+    - script: |
+        echo "##vso[task.setvariable variable=sharedOutputVar;isOutput=true]HelloFromJob1"
+      name: SetOutput
+      displayName: Set output variable
+
+# 🔁 Stage 2: Using Runtime and Output Variables
+- stage: OutputStage
+  dependsOn: Basics
+  variables:
+  - group: demo-group  # 👈 Link the variable group
+  - name: outputVarFromStage
+    value: $[ stageDependencies.Basics.Job1.outputs['SetOutput.sharedOutputVar'] ]  # Map output to a regular variable
+  jobs:
+  - job: Job2
+    steps:
+    - script: |
+        echo "✅ Output from previous job: $(outputVarFromStage)"
+        echo "📦 Plain variable from variable group: $(plainVar)"
+        echo "🔒 Secret variable (will be masked): $(secretVar)"
+      displayName: "Use runtime, output, and variable group values"
+

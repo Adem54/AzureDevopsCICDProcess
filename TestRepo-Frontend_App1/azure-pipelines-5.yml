@@ -1,0 +1,24 @@
+trigger: none
+resources:
+  repositories:
+    - repository: templatesRepo
+      type: git
+      name: templates-repo  # Format <project></repo-name> if using a project scope 
+      ref: refs/heads/main  # or a specific branch
+
+stages:
+  - template: templates/DotNetCore-CI-Stage.yml@templatesRepo 
+    parameters:
+      Solution_Path: '*.sln'
+      Project_Name: 'ShoppingFrontend'
+      HelmChart_Path: HelmChart
+      
+  
+    
+
+
+
+  
+
+
+       

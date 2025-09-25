@@ -1,0 +1,43 @@
+trigger:
+  branches:
+    include:
+      - none
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+- stage: build_stage
+  jobs:
+  - job: build_frontend
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - script: echo "frontend build"
+        displayName: 'frontend build'
+
+  - job: build_backend
+    pool:
+      vmImage: windows-latest
+    steps:
+      - powershell: Write-Output "backend build"
+        displayName: 'backend build'
+
+- stage: deploy_stage
+  jobs:
+  - job: deploy_frontend
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - script: echo "Deploying frontend"
+        displayName: 'Deploy Frontend'
+
+  - job: deploy_backend
+    pool:
+      vmImage: windows-latest
+    steps:
+      - powershell: Write-Output "Deploying backend"
+        displayName: 'Deploy Backend'
+
+        
+

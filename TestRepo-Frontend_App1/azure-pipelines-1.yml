@@ -1,0 +1,74 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+trigger: none
+
+# --- Değişkenler (list form; not to mix mapping way, we selected this way.)
+variables:
+- name: appName          # Pipeline variable (valid everywhere)
+  value: my-web
+- name: booleanFlag
+  value: true
+- group: DemoGroup       # UI > Library > Variable groups'da DemoGroup oluşturduğunu varsayalım
+                         # içinde: var="Hello from var", secretVar="Hello from secret" (secret)
+
+stages:
+# ===================== STAGE 1 =====================
+- stage: basics
+  displayName: "Basics Stage"
+  variables:
+    stageVar: "only-in-basics"      # Stage değişkeni (sadece bu stage'de geçerli)
+
+  jobs:
+  - job: job1
+    displayName: "Job 1"
+    variables:
+      jobVar: "only-in-job1"        # Job değişkeni (sadece bu job'ta geçerli)
+    steps:
+
+    - bash: |
+        echo "Pipeline var: $(appName)"
+        echo "Stage var:    $(stageVar)"
+        echo "Job var:      $(jobVar)"
+        echo "Built-in BuildId: $(Build.BuildId)"      # Predefined değişken
+        echo "VarGroup 'var': $(var)"                  # Variable group (plain)
+        echo "UI defined variable: $(uiVar)"
+        echo "VarGroup 'secretVar': $(secretVar)"      # Secret: log'da **** görünür
+        echo "ENV (only this step): $STEP_ONLY"        # env: ile verilen step-local değişken
+
+        # Runtime değişken (aynı job'ta SONRAKİ step'lerde $(rtVar) olarak erişilebilir)
+        echo "##vso[task.setvariable variable=rtVar]hello-from-runtime"
+
+        # Output değişken (downstream job/stage'lerde kullanabilelim diye isoutput=true)
+        echo "##vso[task.setvariable variable=outVar;isoutput=true]hi-from-output"
+      name: set_outputs   # Output değişkeni referansı için step'e İSİM vermek şart
+      env:
+        STEP_ONLY: "visible-in-this-step"
+      
+
+    - pwsh: |
+        Write-Host "PowerShell step — Pipeline var: $(appName)"
+        Write-Host "PowerShell step — Runtime (same job): $(rtVar)"    # Üstte set edildi, aynı job'ta erişilir
+        Write-Host "PowerShell step — ENV (this step): $env:ONLY_HERE"
+      env:
+        ONLY_HERE: "ps-step-env-only"
+
+# ===================== STAGE 2 =====================
+- stage: output
+  displayName: "Output Consumer Stage"
+  dependsOn: basics   # default zaten sıralı; örnek olsun diye kalsın
+  variables:
+    # Stage1/job1'deki 'set_outputs' isimli step'in 'outVar' output değişkenini içeri alıyoruz.
+    # Bu atama 'runtime expression' ile yapılır, sonra $(fromBasics) makrosu gibi kullanırız.
+    fromBasics: $[ stageDependencies.basics.job1.outputs['set_outputs.outVar'] ]
+
+  jobs:
+  - job: show
+    steps:
+    - bash: |
+        echo "Output var from previous stage: $(fromBasics)"
+        echo "VarGroup plain: $(var)"
+        echo "VarGroup secret (masked): $(secretVar)"
+        # DİKKAT: $(rtVar) burada YOK — sadece aynı job içindeki sonraki steplerde geçerliydi.

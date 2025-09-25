@@ -1,0 +1,55 @@
+# === Run this as-is ===
+trigger: none
+pool:
+  vmImage: ubuntu-latest
+
+# Param: compile-time gating için
+parameters:
+- name: runCompileTimeSteps
+  type: boolean
+  default: false
+
+variables:
+  # Compile-time copy of parameter (substituted before run)
+  compileParamCT: ${{ parameters.runCompileTimeSteps }}
+
+  # Runtime evaluated flags
+  isMain:  $[ eq(variables['Build.SourceBranchName'], 'main') ]
+
+  # Plain var to mutate at runtime
+  myVar: initial
+
+steps:
+- script: |
+    echo "== Context =="
+    echo "BranchRef: $(Build.SourceBranch)"
+    echo "Branch:    $(Build.SourceBranchName)"
+    echo ""
+    echo "== BEFORE change =="
+    echo "Param (compile-time)     = ${{ parameters.runCompileTimeSteps }}"
+    echo "myVar (compile-time read)= ${{ variables.myVar }}"
+    echo "myVar (runtime/macro)    = $(myVar)"
+    echo "isMain (runtime)         = $(isMain)"
+  displayName: "1) Print before change"
+
+# COMPILE-TIME gate: disappears from timeline if false
+- ${{ if eq(parameters.runCompileTimeSteps, true) }}:
+  - script: echo "I exist only if runCompileTimeSteps=true (compile-time gate)"
+    displayName: "2) COMPILE-TIME gated step"
+
+# RUNTIME gate: shows as 'skipped' if false
+- script: echo "This runs only on main (runtime gate)"
+  displayName: "3) RUNTIME gated step (main only)"
+  condition: and(succeeded(), eq(variables['isMain'], 'True'))
+
+# Mutate a variable at runtime
+- script: |
+    echo "##vso[task.setvariable variable=myVar]updated-at-runtime"
+    echo "Set myVar at runtime"
+  displayName: "4) Mutate variable at runtime"
+
+- script: |
+    echo "== AFTER change =="
+    echo "myVar (compile-time read)= ${{ variables.myVar }}"   # stays 'initial'
+    echo "myVar (runtime/macro)    = $(myVar)"                # becomes 'updated-at-runtime'
+  displayName: "5) Print after change"

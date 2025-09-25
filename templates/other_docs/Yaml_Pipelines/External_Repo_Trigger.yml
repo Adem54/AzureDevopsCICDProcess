@@ -1,0 +1,32 @@
+trigger: none  # Prevents automatic trigger from the current repo
+
+resources:
+  repositories:
+    - repository: externalRepo           # Alias used in the pipeline
+      type: git
+      name: Azure DevOps Course
+      ref: refs/heads/main
+      trigger:
+        branches:
+          include:
+            - main
+
+jobs:
+  - job: checkoutRepos
+    displayName: Checkout current and external repo
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      # Checkout current repo
+      - checkout: self
+        displayName: 'Checkout current repo'
+
+      # Checkout external repo
+      - checkout: externalRepo
+        displayName: 'Checkout external repository'
+
+      # Show directories at root level
+      - script: |
+          echo "✅ Listing current repo content:"
+          ls -la
+        displayName: 'List Content'

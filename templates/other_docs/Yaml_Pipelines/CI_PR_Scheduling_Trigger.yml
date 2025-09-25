@@ -1,0 +1,47 @@
+trigger:
+  branches:
+    include:
+      - main
+      - release/*
+    exclude:
+      - release/temp-*
+  paths:
+    include:
+      - src/**
+      - pipelines/**
+    exclude:
+      - src/temp/**
+      - pipelines/test/**
+pr:
+  branches:
+    include:
+      - main
+      - release/*
+    exclude:
+      - release/temp-*
+  paths:
+    include:
+      - src/**
+      - pipelines/**
+    exclude:
+      - src/temp/**
+      - pipelines/test/**
+
+schedules:
+  - cron: "0 0 * * *"        # Runs every day at midnight UTC
+    displayName: Daily Build
+    branches:
+      include:
+        - main
+        - release/*
+      exclude:
+        - release/temp-*
+    #always: true  
+
+    
+    
+           
+jobs:
+- job: helloworld
+  steps:
+      - script: echo "Hello World"

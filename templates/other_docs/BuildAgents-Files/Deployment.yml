@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: azp-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: azp-agent
+  template:
+    metadata:
+      labels:
+        app: azp-agent
+    spec:
+      containers:
+        - name: azp-agent
+          image: azdevopscourseregistry.azurecr.io/azp-agent:linux  # ✅ Replace if needed
+          env:
+            - name: AZP_URL
+              value: "https://dev.azure.com/mosama25"  # ✅ Replace
+            - name: AZP_POOL
+              value: "K8s"  # ✅ Replace
+            - name: AZP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: azp-agent-secret
+                  key: AZP_TOKEN
+          securityContext:
+            privileged: true

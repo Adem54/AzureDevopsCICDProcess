@@ -1,0 +1,77 @@
+parameters:
+  - name: Solution_Path
+  - name: Project_Name
+  - name: HelmChart_Path
+
+stages:
+  - stage: CI_Stage
+    variables:
+      NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
+      BuildConfiguration: 'Release'
+    jobs:
+    - job: DotNetCore_CI #We must use vm-agent-pool-spec-vm(virtualmachine) for every single job..
+      pool:
+       vmImage: windows-latest 
+
+        #And then here we'll start writing our steps.
+      steps:
+       # So first I will copy all the steps that we used in the cash lecture to cache our NuGet packages and
+       # if cache is being found so CACHE_RESTORED becomes true.
+       - task: Cache@2
+         inputs:
+           key: 'nuget | "$(Agent.OS)" | **/packages.lock.json,!**/bin/**,!**/obj/**'
+           restoreKeys: |
+             nuget  |  "$(Agent.OS)"
+             nuget
+           path: '$(NUGET_PACKAGES)'
+           cacheHitVar: CACHE_RESTORED
+
+            #skip the nugget restore task if there is a cache restore.
+            #So now we are caching our NuGet packages and we will skip this nugget NuGet restore command.
+            # If there is a cache restore if the cache restore variable is true.
+            # But now here it uses here in the past the cache this path like that:  path: '$(NUGET_PACKAGES)' in task.
+            #So we can give a stage variables right after stages: - stage: CI_Stage  line .
+       - task: NuGetCommand@2
+         condition: ne(variables.CACHE_RESTORED, 'true')
+         inputs:
+           command: 'restore'
+           restoreSolution: ${{ parameters.Solution_Path }}
+       - task: DotNetCoreCLI@2
+         displayName: 'dotnet test'
+         inputs:
+           command: test
+           projects: ${{ parameters.Solution_Path }} #*.sln
+           arguments: '--configuration $(BuildConfiguration) --collect:"Xplat Code Coverage"'
+
+       - task: PublishCodeCoverageResults@1
+         displayName: 'Publish code coverage from $(Agent.TempDirectory)\*\coverage.cobertura.xml'
+         inputs:
+           codeCoverageTool: Cobertura
+           summaryFileLocation: '$(Agent.TempDirectory)\*\coverage.cobertura.xml'
+
+       - task: DotNetCoreCLI@2
+         inputs:
+           command: 'build'
+           projects: ${{ parameters.Solution_Path }}  #'*.sln'
+           arguments: '--no-restore' #You can give argument to the build which is dash dash no dash restore here.
+           #That will make the dotnet core command build, skip the restore.
+           # If it tries to restore any dependencies, we tell it to not restore anything.
+           # We have restored everything using the cash restore, so we don't need to make any restore in the buildcommand 
+           # Because the build command also try to restore your dependencies.
+         displayName: 'dotnet build'
+
+       - task: DotNetCoreCLI@2
+         displayName: 'dotnet publish'
+         inputs:
+           command: publish
+           arguments: '--output $(Build.ArtifactStagingDirectory) --configuration release'
+           zipAfterPublish: false
+
+       - task: CopyFiles@2
+         displayName: 'Copy Files to:$(Build.ArtifactStagingDirectory)/${{ parameters.Project_Name }}/' #ShoppingFrontend
+         inputs:
+           Contents: Dockerfile
+           TargetFolder: '$(Build.ArtifactStagingDirectory)/${{ parameters.Project_Name }}/'  #ShoppingFrontend  
+
+       - publish: '$(Build.ArtifactStagingDirectory)'
+         artifact: 'drop'

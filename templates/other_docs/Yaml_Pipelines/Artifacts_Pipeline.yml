@@ -1,0 +1,72 @@
+trigger: none
+
+variables:
+  buildConfiguration: 'Release'
+
+stages:
+
+# ===================================
+# Stage 1: Package - Create NuGet Package
+# ===================================
+- stage: Build
+  displayName: 'Package Stage'
+  jobs:
+    - job: PackageJob
+      displayName: 'Package NuGet'
+      pool:
+        vmImage: 'ubuntu-latest'
+      steps:
+
+        - task: DotNetCoreCLI@2
+          displayName: 'Pack NuGet Package'
+          inputs:
+            command: pack
+            packagesToPack: '**/*.csproj'
+            arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)'
+
+        # # ✅ Publish as Build Artifact (older, UI-friendly, supports classic releases)
+        # - task: PublishBuildArtifacts@1
+        #   displayName: 'Publish Build Artifact'
+        #   inputs:
+        #     PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        #     ArtifactName: 'build_nuget'
+        # - task: PublishPipelineArtifact@1
+        #   displayName: 'Publish Pipeline Artifact'
+        #   inputs:
+        #     targetPath: '$(Build.ArtifactStagingDirectory)'
+        #     artifactName: 'pipeline_nuget'
+            
+        # ✅ Publish as Pipeline Artifact (faster, modern)
+        - publish: '$(Build.ArtifactStagingDirectory)'
+          artifact: pipeline_nuget
+
+# ===================================
+# Stage 2: Push to Azure Artifacts Feed
+# ===================================
+- stage: Publish
+  displayName: 'Publish to Azure Artifacts'
+  dependsOn: Build
+  jobs:
+    - job: PushJob
+      displayName: 'Push NuGet Package to Feed'
+      pool:
+        vmImage: 'ubuntu-22.04'
+      steps:
+
+        # ✅ Download Pipeline Artifact
+        - download: current
+          artifact: pipeline_nuget
+          
+        # - task: DownloadPipelineArtifact@2
+        #   displayName: 'Download Pipeline Artifact'
+        #   inputs:
+        #     artifact: pipeline_nuget
+        #     path: '$(Pipeline.Workspace)/pipeline_nuget'
+
+        # 🚀 Push to Azure Artifacts Feed
+        - task: NuGetCommand@2
+          displayName: 'Push to Azure Artifacts Feed'
+          inputs:
+            command: push
+            packagesToPush: '$(Pipeline.Workspace)/pipeline_nuget/*.nupkg'
+            publishVstsFeed: 'Azure DevOps Course/Shoppingfrontendfeed'

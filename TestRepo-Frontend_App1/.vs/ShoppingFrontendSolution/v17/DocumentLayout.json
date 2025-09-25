@@ -1,0 +1,73 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\Hp35\\Desktop\\AzureRepos\\TestRepo-Frontend_App1\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{3DAEE2DA-EEAD-46A1-8E93-7836CEA6A785}|ShoppingFrontend\\ShoppingFrontend.csproj|c:\\users\\hp35\\desktop\\azurerepos\\testrepo-frontend_app1\\shoppingfrontend\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{3DAEE2DA-EEAD-46A1-8E93-7836CEA6A785}|ShoppingFrontend\\ShoppingFrontend.csproj|solutionrelative:shoppingfrontend\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3DAEE2DA-EEAD-46A1-8E93-7836CEA6A785}|ShoppingFrontend\\ShoppingFrontend.csproj|c:\\users\\hp35\\desktop\\azurerepos\\testrepo-frontend_app1\\shoppingfrontend\\pages\\index.cshtml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3DAEE2DA-EEAD-46A1-8E93-7836CEA6A785}|ShoppingFrontend\\ShoppingFrontend.csproj|solutionrelative:shoppingfrontend\\pages\\index.cshtml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3DAEE2DA-EEAD-46A1-8E93-7836CEA6A785}|ShoppingFrontend\\ShoppingFrontend.csproj|c:\\users\\hp35\\desktop\\azurerepos\\testrepo-frontend_app1\\shoppingfrontend\\pages\\index.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{3DAEE2DA-EEAD-46A1-8E93-7836CEA6A785}|ShoppingFrontend\\ShoppingFrontend.csproj|solutionrelative:shoppingfrontend\\pages\\index.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 1,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "C:\\Users\\Hp35\\Desktop\\AzureRepos\\TestRepo-Frontend_App1\\ShoppingFrontend\\appsettings.json",
+              "RelativeDocumentMoniker": "ShoppingFrontend\\appsettings.json",
+              "ToolTip": "C:\\Users\\Hp35\\Desktop\\AzureRepos\\TestRepo-Frontend_App1\\ShoppingFrontend\\appsettings.json",
+              "RelativeToolTip": "ShoppingFrontend\\appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAEAAAADAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2025-09-06T00:02:10.025Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Index.cshtml",
+              "DocumentMoniker": "C:\\Users\\Hp35\\Desktop\\AzureRepos\\TestRepo-Frontend_App1\\ShoppingFrontend\\Pages\\Index.cshtml",
+              "RelativeDocumentMoniker": "ShoppingFrontend\\Pages\\Index.cshtml",
+              "ToolTip": "C:\\Users\\Hp35\\Desktop\\AzureRepos\\TestRepo-Frontend_App1\\ShoppingFrontend\\Pages\\Index.cshtml",
+              "RelativeToolTip": "ShoppingFrontend\\Pages\\Index.cshtml",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAMAAAAnAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-09-06T00:01:03.349Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Index.cshtml.cs",
+              "DocumentMoniker": "C:\\Users\\Hp35\\Desktop\\AzureRepos\\TestRepo-Frontend_App1\\ShoppingFrontend\\Pages\\Index.cshtml.cs",
+              "RelativeDocumentMoniker": "ShoppingFrontend\\Pages\\Index.cshtml.cs",
+              "ToolTip": "C:\\Users\\Hp35\\Desktop\\AzureRepos\\TestRepo-Frontend_App1\\ShoppingFrontend\\Pages\\Index.cshtml.cs",
+              "RelativeToolTip": "ShoppingFrontend\\Pages\\Index.cshtml.cs",
+              "ViewState": "AgIAAAcAAAAAAAAAAAAlwAgAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-05T23:59:50.249Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+trigger:
+- none
+
+pool:
+  name: TestDockerAgent   # Docker Agent - Linux burada çalışıyor
+
+variables:
+- group: ACR_Credentials  # Burada REGISTRY, USERNAME, PASSWORD var
+
+stages:
+- stage: Build_Stage
+  jobs:
+  - job: Build
+    steps:
+    - task: DotNetCoreCLI@2
+      inputs:
+        command: 'restore'
+        projects: '*.sln'
+        feedsToUse: 'select'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'dotnet test'
+      inputs:
+        command: 'test'
+        projects: '*.sln'
+        arguments: '--configuration Release --collect:"Xplat Code Coverage" '
+
+    - task: PublishCodeCoverageResults@1
+      displayName: 'Publish code coverage from $(Agent.TempDirectory)/*/coverage.cobertura.xml'
+      inputs:
+        codeCoverageTool: Cobertura
+        summaryFileLocation: '$(Agent.TempDirectory)/*/coverage.cobertura.xml'
+
+    - task: DotNetCoreCLI@2
+      inputs:
+        command: 'build'
+        projects: '*.sln'
+      displayName: 'dotnet build'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'dotnet publish'
+      inputs:
+        command: 'publish'
+        arguments: '--output Release --configuration release'
+        zipAfterPublish: false
+
+    - task: CopyFiles@2
+      displayName: 'Copy Files to: $(Build.ArtifactStagingDirectory)/ShoppingFrontend/'
+      inputs:
+        Contents: Dockerfile
+        TargetFolder: '$(Build.ArtifactStagingDirectory)/ShoppingFrontend/'
+
+    - publish: '$(Build.ArtifactStagingDirectory)'
+      artifact: 'drop'
+
+    - script: |
+        echo "$(PASSWORD)" | podman login $(REGISTRY) \
+          --username $(USERNAME) \
+          --password-stdin
+
+        podman build -t $(REGISTRY)/shoppingfrontend:stg-$(Build.BuildId) \
+          -f $(Build.ArtifactStagingDirectory)/ShoppingFrontend/Dockerfile .
+
+        podman push $(REGISTRY)/shoppingfrontend:stg-$(Build.BuildId)
+      displayName: Podman Build and Push

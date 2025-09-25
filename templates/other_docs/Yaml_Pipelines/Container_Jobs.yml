@@ -1,0 +1,35 @@
+trigger: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+resources:
+  containers:
+    - container: myContainer
+      image: azdevopscourseregistry.azurecr.io/shoppingfrontend:stg-39  # Replace with your actual ACR image
+      endpoint: acr  # This must match your ACR service connection name in Azure DevOps
+
+jobs:
+
+- job: LsInContainer
+  displayName: "Run 'ls' inside ACR Container"
+  container: myContainer
+
+  steps:
+    - script: ls -la /app
+      displayName: "List files inside /app in ACR container"
+
+- job: ContainerJobExample
+  displayName: "Run Job Inside Public Container (node:18)"
+  container:
+    image: node:18
+    options: '--user 0'
+
+  steps:
+    - script: |
+        echo "Running inside the Node.js container..."
+        node -v
+        npm -v
+      displayName: "Check Node.js and NPM Version"
+
+

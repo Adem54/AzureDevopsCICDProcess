@@ -1,0 +1,182 @@
+# ==========================================
+# CI + CD pipeline (App Service - main site)
+# - CI: restore, test, build, publish, publish artifacts
+# - CD: download artifact, replace tokens, deploy to App Service (no slot)
+# ==========================================
+
+# templates/DotnetCore-Test-CICD.yml
+# -------------------------------
+# Stage template: expands into CI + CD stages
+
+parameters:
+  - name: Solution_Path
+    type: string
+  - name: Project_Name
+    type: string
+  - name: HelmChart_Path
+    type: string
+  - name: publish_output_folder_name
+    type: string
+    default: 'ShoppingFrontend'        # your publish output folder
+  - name: connected_service_name
+    default: 'serviceconnection_mvc_app_test'
+    type: string                       # Azure service connection name
+  - name: webapp_name_stg
+    type: string                       # main App Service name (no slot)
+  - name: variable_group_stg
+    type: string
+    default: 'test-mvc-stg'            # variable group with PageTitle etc.
+  - name: vm_image
+    type: string
+    default: 'windows-latest'
+
+  # Replace Tokens settings (classic release parity)
+  - name: replace_patterns
+    type: string
+    default: |
+      *.json
+  - name: token_prefix
+    type: string
+    default: '#{'
+  - name: token_suffix
+    type: string
+    default: '}#'
+
+stages:
+# ========================
+# CI
+# ========================
+- stage: CI_Stage
+  displayName: 'CI - Build & Test'
+  jobs:
+  - job: DotNetCore_CI
+    displayName: 'DotNetCore CI'
+    pool:
+      vmImage: ${{ parameters.vm_image }}
+    variables:
+      NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
+      BuildConfiguration: 'Release'
+    steps:
+      - task: Cache@2
+        displayName: 'Cache NuGet packages'
+        inputs:
+          key: 'nuget | "$(Agent.OS)" | **/packages.lock.json,!**/bin/**,!**/obj/**'
+          restoreKeys: |
+            nuget  |  "$(Agent.OS)"
+            nuget
+          path: '$(NUGET_PACKAGES)'
+          cacheHitVar: CACHE_RESTORED
+
+      - task: NuGetCommand@2
+        displayName: 'NuGet restore (if cache miss)'
+        condition: ne(variables.CACHE_RESTORED, 'true')
+        inputs:
+          command: 'restore'
+          restoreSolution: ${{ parameters.solution_path }}
+
+      - task: DotNetCoreCLI@2
+        displayName: 'dotnet test'
+        inputs:
+          command: test
+          projects: ${{ parameters.solution_path }}
+          arguments: '--configuration $(BuildConfiguration) --collect:"Xplat Code Coverage"'
+
+      - task: PublishCodeCoverageResults@1
+        displayName: 'Publish code coverage'
+        inputs:
+          codeCoverageTool: Cobertura
+          summaryFileLocation: '$(Agent.TempDirectory)\*\coverage.cobertura.xml'
+
+      - task: DotNetCoreCLI@2
+        displayName: 'dotnet build (no restore)'
+        inputs:
+          command: 'build'
+          projects: ${{ parameters.solution_path }}
+          arguments: '--no-restore'
+
+      - task: DotNetCoreCLI@2
+        displayName: 'dotnet publish'
+        inputs:
+          command: publish
+          projects: ${{ parameters.solution_path }}
+          arguments: '--output $(Build.ArtifactStagingDirectory) --configuration $(BuildConfiguration)'
+          zipAfterPublish: false
+
+      - publish: '$(Build.ArtifactStagingDirectory)'
+        displayName: 'Publish artifact (drop)'
+        artifact: 'drop'
+
+# ========================
+# CD (main App Service, no slot)
+# ========================
+- stage: CD_Stage
+  displayName: 'CD - Deploy to App Service (main)'
+  dependsOn: CI_Stage
+  condition: succeeded()
+  variables:
+    # Link your variable group like in classic release
+    - group: ${{ parameters.variable_group_stg }}
+    # Make these available as runtime variables for the task
+    - name: ConnectedServiceName
+      value: ${{ parameters.connected_service_name }}
+    - name: WebAppName
+      value: ${{ parameters.webapp_name_stg }}
+
+  jobs:
+  - job: Deploy_WebApp
+    displayName: 'Deploy MAIN Web App'
+    pool:
+      vmImage: ${{ parameters.vm_image }}
+
+    steps:
+      - checkout: none
+
+      - task: DownloadPipelineArtifact@2
+        displayName: 'Download artifact: drop'
+        inputs:
+          buildType: 'current'
+          artifact: 'drop'
+          path: '$(Pipeline.Workspace)/drop'
+
+      - script: |
+          echo "Downloaded to: $(Pipeline.Workspace)\drop"
+          dir "$(Pipeline.Workspace)\drop" /s
+        displayName: 'List downloaded files'
+
+      # Replace tokens in *.json using #{...}#
+      - task: qetza.replacetokens.replacetokens-task.replacetokens@6
+        displayName: 'Replace tokens (*.json, #{...}#)'
+        inputs:
+          root: '$(Pipeline.Workspace)/drop/${{ parameters.publish_output_folder_name }}'
+          sources: |
+            ${{ parameters.replace_patterns }}
+          tokenPrefix: '${{ parameters.token_prefix }}'
+          tokenSuffix: '${{ parameters.token_suffix }}'
+          # actionOnMissing: 'warn'
+          # actionOnNoFiles: 'warn'
+
+      # Deploy to MAIN App Service (Windows). For Linux use appType: webAppLinux + packageForLinux
+      - task: AzureRmWebAppDeployment@4
+        displayName: 'Deploy to App Service (MAIN)'
+        inputs:
+          azureSubscription:  '${{ parameters.connected_service_name }}' #'$(ConnectedServiceName)'
+          appType: 'webApp'
+          WebAppName: '$(WebAppName)'
+          package: '$(Pipeline.Workspace)/drop/${{ parameters.publish_output_folder_name }}'
+
+
+        # LINUX Web App (Code) — if your app is Linux, comment out the Windows task above and uncomment below:
+        # - task: AzureRmWebAppDeployment@4
+        #   displayName: 'Deploy to App Service (Linux - main)'
+        #   inputs:
+        #     azureSubscription: '$(ConnectedServiceName)'
+        #     appType: 'webAppLinux'                         # Linux Code Web App
+        #     WebAppName: '$(WebAppName)'
+        #     # For Linux use 'packageForLinux' (folder or ZIP)
+        #     packageForLinux: '$(Pipeline.Workspace)/drop/$(PublishOutputFolderName)'
+
+        # NOTE:
+        # - If you changed 'dotnet publish' to produce a single ZIP (zipAfterPublish: true),
+        #   then point 'package' / 'packageForLinux' above to that ZIP file path.
+        # - No slot inputs are used here (deployToSlotOrASE / SlotName / ResourceGroupName),
+        #   so this deploys to the main app directly.

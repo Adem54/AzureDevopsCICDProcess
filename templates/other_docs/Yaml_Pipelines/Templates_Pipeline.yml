@@ -1,0 +1,45 @@
+trigger: none
+
+resources:
+  repositories:
+    - repository: templatesRepo
+      type: git
+      name: templates-repo   # Format <project>/<repo-name> if using a project scope
+      ref: refs/heads/main           # or a specific branch
+
+# ⬇️ Extend the variables template from external repo
+variables:
+  - template: templates/variables-template.yml@templatesRepo
+
+stages:
+  # ⬇️ Use stage template from external repo
+  - template: templates/stage-template.yml@templatesRepo
+    parameters:
+      stageName: 'Build'
+      stageDisplayName: '🚀 Build Stage'
+      jobName: 'BuildJob'
+      jobDisplayName: '🏗️ Build Application'
+      scriptMessage: 'Compiling code...'
+
+  # ⬇️ Inline stage using job and steps templates from external repo
+  - stage: Test
+    displayName: '🧪 Test Stage'
+    dependsOn: Build
+    jobs:
+      - template: templates/job-template.yml@templatesRepo
+        parameters:
+          jobName: 'TestTemplateJob'
+          jobDisplayName: '📦 Template-Based Test Job'
+          scriptMessage: 'Running unit tests...'
+
+      - job: InlineJob
+        displayName: '🧪 Inline Job Using Step Template'
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - template: templates/steps-template.yml@templatesRepo
+            parameters:
+              scriptMessage: 'Running additional inline test steps...'
+
+          - script: |
+              echo "hello templates"

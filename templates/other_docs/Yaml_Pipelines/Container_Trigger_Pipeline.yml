@@ -1,0 +1,33 @@
+trigger: none  # Disable SCM trigger if you only want to use ACR trigger
+
+resources:
+  containers:
+    - container: myacrimage
+      type: ACR
+      azureSubscription: 'Azure subscription 1 (98a1ecca-0618-4216-8bfe-9ee847237b8c)'   # Azure DevOps service connection name
+      resourceGroup: 'AzDevOpsCourse'         # RG where ACR is located
+      registry: 'AZDevOpsCourseRegistry'                    # ACR name (without .azurecr.io)
+      repository: 'shoppingfrontend'                 # ACR repo to monitor
+      trigger:
+        tags:
+          include:
+            - "stg-*"
+
+jobs:
+  - job: ReactToACRImage
+    displayName: "Run on ACR Image Push"
+    steps:
+      - script: echo "New image pushed to ACR!"
+        displayName: "Notify Image Push"
+
+      - script: |
+          echo "Image Name: $(resources.container.myacrimage.registry)"
+        displayName: "Print Image registry"
+
+      - script: |
+          echo "Image Name: $(resources.container.myacrimage.repository)"
+        displayName: "Print Image repo"
+
+      - script: |
+          echo "Image Tag: $(resources.container.myacrimage.tag)"
+        displayName: "Print Image Tag"

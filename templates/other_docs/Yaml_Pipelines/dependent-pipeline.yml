@@ -1,0 +1,26 @@
+# dependent-pipeline.yml
+
+trigger: none  # Triggered only by the source pipeline
+
+resources:
+  pipelines:
+    - pipeline: sourcePipeline          # Alias
+      source: source-pipeline           # Pipeline name (not file name)
+      trigger:
+        branches:
+          include:
+            - main
+
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: triggeredJob
+    displayName: "Dependent Pipeline"
+    steps:
+      - script: |
+          echo "🚀 This is the Dependent Pipeline!"
+          echo "📌 Triggered by: $(resources.pipeline.sourcePipeline.pipelineName)"
+          echo "🔢 Run ID: $(resources.pipeline.sourcePipeline.runID)"
+          echo "🌿 Source Branch: $(resources.pipeline.sourcePipeline.sourceBranch)"
+        displayName: "Echo Source Pipeline Metadata"

@@ -1,0 +1,32 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledJob
+metadata:
+  name: azdevops-scaledjob
+spec:
+  jobTargetRef:
+    template:
+      spec:
+        containers:
+        - name: azdevops-agent-job
+          image: azdevopscourseregistry.azurecr.io/azp-agent:linux
+          imagePullPolicy: Always
+          env:
+            - name: AZP_URL
+              value: "https://dev.azure.com/mosama25"  # ✅ Replace
+            - name: AZP_POOL
+              value: "K8s"  # ✅ Replace
+            - name: AZP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: azp-agent-secret
+                  key: AZP_TOKEN
+          args: ["--once"]  # 👈 this passes --once to start.sh
+          securityContext:
+            privileged: true
+  maxReplicaCount: 10               
+  triggers:
+  - type: azure-pipelines
+    metadata:
+      poolName: "K8s"
+      organizationURLFromEnv: "AZP_URL"
+      personalAccessTokenFromEnv: "AZP_TOKEN"

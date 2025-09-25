@@ -1,0 +1,30 @@
+trigger:
+  none  # manual run only
+
+pool:
+  name: K8s  # 🔧 This must match the agent pool used by your KEDA ScaledJob
+
+
+
+jobs:
+- job: KEDAJob
+  displayName: "KEDA Test "
+  strategy:
+    matrix:
+      job1:
+        TEST_NAME: "Job One"
+      job2:
+        TEST_NAME: "Job Two"
+      job3:
+        TEST_NAME: "Job Three"
+      job4:
+        TEST_NAME: "Job Four"
+      job5:
+        TEST_NAME: "Job Five"
+    maxParallel: 5
+  steps:
+    - script: |
+        echo "Running $(TEST_NAME) on agent: $(Agent.Name)"
+        echo "Testing KEDA scaling..."
+        sleep 60  # simulate a job long enough for scaling to be observable
+      displayName: "Simulate Work"
